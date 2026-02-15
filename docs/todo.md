@@ -79,7 +79,7 @@ Implement live conversational boundary enforcement per SPEC:
   - each request is treated as a new sequence (boundary can apply per request)
 - [x] Add local run script:
   - `npm run server:http`
-- [ ] Verify HTTP wrapper manually with curl examples.
+- [x] Verified locally using the curl commands below (Ops confirmed).
 
 # Testing / Verification
 - [ ] Manual classifier verification: run a small script/REPL with 6–10 sample strings spanning Neutral/Mild/Severe and confirm expected categories.
@@ -91,11 +91,14 @@ Implement live conversational boundary enforcement per SPEC:
   - `npm run demo:harness -- "You're a fucking idiot. How do I center a div?"`
   - Scripted expectation: Run 1 severe+task => boundary + help; Run 2 repeated severe+task => help only; Run 3 pure insult after prior boundary => help only (suppressed).
   - Fresh-process expectation: `"You're useless."` => boundary + invitation only; severe+task input => boundary + help.
-- [ ] HTTP wrapper verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
-  - Do not split the JSON string across lines; that creates invalid JSON.
+- [x] HTTP wrapper verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
+  - Smoke script is preferred for repeatable checks.
   - Start server in terminal 1:
     - `npm run server:http`
-  - Run in terminal 2:
+  - Run smoke checks in terminal 2:
+    - `npm run server:http:smoke`
+  - Do not split the JSON string across lines; that creates invalid JSON.
+  - Optional manual curl checks in terminal 2:
 ```bash
 curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'
 curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'
