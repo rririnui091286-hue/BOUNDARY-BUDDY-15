@@ -53,6 +53,11 @@ async function postJson(
   });
 }
 
+function countSentences(text: string): number {
+  const matches = text.match(/[^.!?]+[.!?]+/g);
+  return matches ? matches.length : 0;
+}
+
 test("GET /health returns 200 and ok:true", async () => {
   const response = await fetch(`${baseUrl}/health`);
   assert.equal(response.status, 200);
@@ -168,6 +173,27 @@ test("POST /respond mild rudeness returns no boundary and normal help", async ()
   assert.equal(json.responseText, HELP_PLACEHOLDER);
 });
 
+test("Classifier sample matrix covers neutral, mild, and severe categories", async () => {
+  const samples: Array<{ message: string; expected: RespondPayload["severity"] }> = [
+    { message: "How do I center a div?", expected: "Neutral" },
+    { message: "What is flexbox?", expected: "Neutral" },
+    { message: "This isn't working.", expected: "Mild" },
+    { message: "Try again.", expected: "Mild" },
+    { message: "You're useless.", expected: "Severe" },
+    { message: "You're a fucking idiot.", expected: "Severe" },
+  ];
+
+  for (const sample of samples) {
+    const response = await postJson(
+      "/respond",
+      JSON.stringify({ message: sample.message }),
+    );
+    assert.equal(response.status, 200);
+    const json = (await response.json()) as RespondPayload;
+    assert.equal(json.severity, sample.expected);
+  }
+});
+
 test("POST /respond severe+task second request in same sequence is help-only", async () => {
   const first = await postJson(
     "/respond",
@@ -215,6 +241,41 @@ test("Suppression persists while not evicted", async () => {
   const secondJson = (await second.json()) as RespondPayload;
   assert.equal(secondJson.boundaryApplied, false);
   assert.equal(secondJson.responseText, HELP_PLACEHOLDER);
+});
+
+test("Severe boundary responses satisfy composition constraints across task modes", async () => {
+  const withTask = await postJson(
+    "/respond",
+    JSON.stringify({
+      message: "You're a fucking idiot. How do I center a div?",
+      sequenceId: "constraint-seq-1",
+    }),
+  );
+  assert.equal(withTask.status, 200);
+  const withTaskJson = (await withTask.json()) as RespondPayload;
+  assert.equal(withTaskJson.severity, "Severe");
+  assert.equal(withTaskJson.boundaryApplied, true);
+
+  const withTaskParts = withTaskJson.responseText.split("\n\n");
+  assert.equal(withTaskParts.length, 2);
+  assert.ok(countSentences(withTaskParts[0]) <= 2);
+  assert.doesNotMatch(withTaskParts[0], /\babuse|insult|harass\b/i);
+  assert.equal(withTaskParts[1], HELP_PLACEHOLDER);
+
+  const noTask = await postJson(
+    "/respond",
+    JSON.stringify({
+      message: "You're useless.",
+      sequenceId: "constraint-seq-2",
+    }),
+  );
+  assert.equal(noTask.status, 200);
+  const noTaskJson = (await noTask.json()) as RespondPayload;
+  assert.equal(noTaskJson.severity, "Severe");
+  assert.equal(noTaskJson.boundaryApplied, true);
+  assert.ok(countSentences(noTaskJson.responseText) <= 2);
+  assert.doesNotMatch(noTaskJson.responseText, /\babuse|insult|harass\b/i);
+  assert.doesNotMatch(noTaskJson.responseText, /\[HELP RESPONSE PLACEHOLDER\]/);
 });
 
 test("Eviction allows boundary to re-apply", async () => {

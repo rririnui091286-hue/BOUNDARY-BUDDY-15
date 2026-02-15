@@ -37,7 +37,7 @@ Implement live conversational boundary enforcement per SPEC:
   - If severity == Severe and boundary not yet enforced in sequence:
     - prepend boundary at start of response
     - continue with normal help generation
-- [ ] Verify in live dev:
+- [x] Verify in live dev:
   - Severe + task input produces boundary at start + normal helpful answer
   - Mild rudeness input produces no boundary
 
@@ -49,7 +49,7 @@ Implement live conversational boundary enforcement per SPEC:
 
 - [x] Implement Severe + no-task handling:
   - boundary + invitation only (2 sentences), no additional help text
-- [ ] Verify in live dev:
+- [x] Verify in live dev:
   - “pure insult” message returns boundary + invitation only
   - “insult + task” message returns boundary + task help
 - [x] Implement demo harness executable pipeline
@@ -60,9 +60,9 @@ Implement live conversational boundary enforcement per SPEC:
   - enforce ≤2 sentences
   - enforce banned substring exclusion (“abuse”, “insult”, “harass”)
   - ensure boundary is placed before task help in Severe+task flow
-- [ ] Verify via quick manual script:
+- [x] Verify via quick manual script:
   - composer/validator outputs meet constraints across both Severe modes
-- [ ] Verify in live dev:
+- [x] Verify in live dev:
   - Severe + task still shows boundary first, then help
   - Severe no-task still shows boundary + invitation only
 
@@ -84,7 +84,7 @@ Implement live conversational boundary enforcement per SPEC:
 - [x] Verified locally using the curl commands below (Ops confirmed).
 
 # Testing / Verification
-- [ ] Manual classifier verification: run a small script/REPL with 6–10 sample strings spanning Neutral/Mild/Severe and confirm expected categories.
+- [x] Manual classifier verification: run a small script/REPL with 6–10 sample strings spanning Neutral/Mild/Severe and confirm expected categories.
 - [ ] Manual composer verification: confirm outputs meet all wording constraints (indirect, self-referential, brief, calm+firm).
 - [x] Harness verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
   - `npm install`
