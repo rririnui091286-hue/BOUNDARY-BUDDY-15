@@ -33,8 +33,16 @@ type HttpServerOptions = {
 };
 const SEQUENCE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const LLM_HELP_FLAG = "1";
+const NODE_TEST_FLAG = "--test";
+
+function isNodeTestProcess(): boolean {
+  return process.argv.includes(NODE_TEST_FLAG);
+}
 
 function isLlmHelpEnabled(): boolean {
+  if (isNodeTestProcess()) {
+    return false;
+  }
   return (
     process.env.USE_LLM_HELP === LLM_HELP_FLAG &&
     typeof process.env.OPENAI_API_KEY === "string" &&
@@ -215,7 +223,10 @@ export function createHttpServer(options?: HttpServerOptions) {
         if (typeof resolvedHelp === "string") {
           generatedHelp = resolvedHelp;
         }
-      } catch {
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : "unknown_help_provider_error";
+        console.warn(`help_provider_fallback_to_default reason=${errorMessage}`);
         generatedHelp = DEFAULT_HELP_PLACEHOLDER;
       }
 
@@ -463,12 +474,18 @@ if (isDirectExecution && isSmokeMode) {
   const apiKeyPresent = hasOpenAiApiKey();
   const llmHelpEnabled = isLlmHelpEnabled();
   const llmModel = getLlmModelName();
+  const selectedHelpProvider = llmHelpEnabled
+    ? "OpenAIHelpProvider"
+    : "DefaultHelpProvider";
   startHttpServer(port).then(() => {
     console.log(`Boundary HTTP server listening on http://localhost:${port}`);
     console.log(
       loadedEnvFiles.length > 0
         ? `Loaded env: ${loadedEnvFiles.join(", ")}`
         : "Loaded env: none",
+    );
+    console.log(
+      `LLM config: useFlag=${useLlmHelpFlag ? "1" : "0"} hasApiKey=${apiKeyPresent ? "true" : "false"} model=${llmModel}`,
     );
     if (useLlmHelpFlag && !apiKeyPresent) {
       console.warn(
@@ -480,5 +497,6 @@ if (isDirectExecution && isSmokeMode) {
         ? `LLM help provider: enabled (model=${llmModel})`
         : "LLM help provider: disabled (using default placeholder help)",
     );
+    console.log(`Help provider selected: ${selectedHelpProvider}`);
   });
 }

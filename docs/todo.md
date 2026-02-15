@@ -9,8 +9,8 @@ Implement live conversational boundary enforcement per SPEC:
 - Do not change broader chat architecture, UI, storage, or add new features
 
 # Decision Gates (if any)
-- [ ] Confirm which single “chat pipeline entrypoint” file will be used for wiring (must match existing project structure). (UNKNOWN in spec)
-- [ ] Confirm what minimal mechanism represents “interaction sequence” (conversation-scoped flag) and where it lives. (UNKNOWN in spec)
+- [x] Confirm which single “chat pipeline entrypoint” file will be used for wiring (must match existing project structure). (For this repo, HTTP seam `/respond` in `src/httpServer.ts` is the MVP pipeline entrypoint.)
+- [x] Confirm what minimal mechanism represents “interaction sequence” (conversation-scoped flag) and where it lives. (For this repo, interaction sequence is `sequenceId` suppression state in `src/httpServer.ts`.)
 
 # Milestones
 
@@ -33,7 +33,7 @@ Implement live conversational boundary enforcement per SPEC:
   - Does not include explicit labels (“abuse”, “insult”, “harass*”)
 
 ## Milestone 2
-- [ ] Wire boundary injection into the single chosen chat pipeline entrypoint:
+- [x] Wire boundary injection into the single chosen chat pipeline entrypoint: (For this repo, HTTP seam `/respond` is the MVP pipeline entrypoint.)
   - If severity == Severe and boundary not yet enforced in sequence:
     - prepend boundary at start of response
     - continue with normal help generation
@@ -94,6 +94,7 @@ Implement live conversational boundary enforcement per SPEC:
   - Scripted expectation: Run 1 severe+task => boundary + help; Run 2 repeated severe+task => help only; Run 3 pure insult after prior boundary => help only (suppressed).
   - Fresh-process expectation: `"You're useless."` => boundary + invitation only; severe+task input => boundary + help.
 - [x] HTTP wrapper verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
+  - Determinism note: `npm run test:http` force-disables LLM help (`USE_LLM_HELP=0`) so tests never call OpenAI.
   - Smoke script is preferred for repeatable checks.
   - Start server in terminal 1:
     - `npm run server:http`
@@ -115,7 +116,7 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
   - [x] Severe no-task followed by a respectful task request → normal help (no new boundary per sequence rule)
 
 # Release / Rollout
-- [ ] Land changes behind the existing chat pipeline without altering external APIs or UI.
+- [x] Land changes behind the existing chat pipeline without altering external APIs or UI. (For this repo, HTTP seam `/respond` is the MVP pipeline entrypoint.)
 - [x] Perform final live dev regression check on a neutral conversation to ensure no unintended behavior changes when no abuse is present.
 
 # Deferred / Backlog

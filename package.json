@@ -8,7 +8,11 @@
     "demo:harness": "./node_modules/.bin/tsx src/demoHarness.ts",
     "demo:harness:scripted": "./node_modules/.bin/tsx src/demoHarness.ts --scripted",
     "server:http": "./node_modules/.bin/tsx src/httpServer.ts",
+    "server:http:live": "USE_LLM_HELP=1 ./node_modules/.bin/tsx src/httpServer.ts",
     "server:http:smoke": "./node_modules/.bin/tsx src/httpServer.ts --smoke",
-    "test:http": "node --import tsx --test tests/httpServer.int.test.ts"
+    "test:http": "USE_LLM_HELP=0 node --import tsx --test tests/httpServer.int.test.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.3.1"
   }
 }

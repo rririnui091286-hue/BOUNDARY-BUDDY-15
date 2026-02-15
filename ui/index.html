@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Boundary Buddy</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">BB</div>
+          <div class="titles">
+            <div class="title">Boundary Buddy</div>
+            <div class="subtitle">Deterministic boundary wrapper - UI</div>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="seq">
+            <div class="label">Sequence</div>
+            <div class="value" id="sequenceValue">-</div>
+          </div>
+          <button class="btn secondary" id="resetSequenceBtn" type="button">Reset</button>
+        </div>
+      </header>
+
+      <main class="chat" id="chat"></main>
+
+      <footer class="composer">
+        <form id="form" class="composerForm" autocomplete="off">
+          <input
+            id="messageInput"
+            name="message"
+            class="input"
+            type="text"
+            placeholder="Type a message..."
+            maxlength="2000"
+            required
+          />
+          <button class="btn primary" id="sendBtn" type="submit">Send</button>
+        </form>
+        <div class="hint">
+          Sends <code>POST /respond</code> with <code>{ message, sequenceId }</code>.
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

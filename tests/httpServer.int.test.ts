@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createHttpServer } from "../src/httpServer";
 import { DEFAULT_HELP_PLACEHOLDER } from "../src/help/helpProvider";
+import { extractResponseText } from "../src/help/openaiHelpProvider";
 
 const HELP_PLACEHOLDER =
   DEFAULT_HELP_PLACEHOLDER;
@@ -57,6 +58,25 @@ function countSentences(text: string): number {
   const matches = text.match(/[^.!?]+[.!?]+/g);
   return matches ? matches.length : 0;
 }
+
+test("extractResponseText parses Responses API output_text content", () => {
+  const payload = {
+    output: [
+      {
+        type: "message",
+        role: "assistant",
+        content: [
+          {
+            type: "output_text",
+            text: "OK\n\nSky, fly, high.",
+          },
+        ],
+      },
+    ],
+  };
+
+  assert.equal(extractResponseText(payload), "OK\n\nSky, fly, high.");
+});
 
 test("GET /health returns 200 and ok:true", async () => {
   const response = await fetch(`${baseUrl}/health`);
