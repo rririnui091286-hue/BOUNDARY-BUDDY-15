@@ -126,4 +126,12 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
 - [x] Define persistence/logging/memory requirements (currently UNKNOWN).
 - [x] Define internationalization requirements for classifier/templates (currently UNKNOWN).
 
+# Post-MVP Hardening
+- [ ] Stochastic LLM Runtime Isolation & Observability Layer
+  - Explicitly isolate stochastic LLM runtime behavior from deterministic boundary classification/composition/enforcement logic.
+  - Add structured LLM variability telemetry for latency, empty responses, and quota/rate-limit failures.
+  - Add optional response hashing for drift analysis across identical prompts in live stochastic mode.
+  - Separate feature flags for deterministic test mode versus live stochastic LLM mode.
+  - Add guardrails proving stochastic help output cannot violate boundary guarantees or ordering rules.
+
 ===TODO_COMPLETE===
