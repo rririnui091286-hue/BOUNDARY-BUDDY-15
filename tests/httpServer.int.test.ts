@@ -259,6 +259,8 @@ test("Severe boundary responses satisfy composition constraints across task mode
   const withTaskParts = withTaskJson.responseText.split("\n\n");
   assert.equal(withTaskParts.length, 2);
   assert.ok(countSentences(withTaskParts[0]) <= 2);
+  assert.match(withTaskParts[0], /\bI\b/);
+  assert.match(withTaskParts[0], /(spoken to this way|this tone)/i);
   assert.doesNotMatch(withTaskParts[0], /\babuse|insult|harass\b/i);
   assert.equal(withTaskParts[1], HELP_PLACEHOLDER);
 
@@ -274,8 +276,38 @@ test("Severe boundary responses satisfy composition constraints across task mode
   assert.equal(noTaskJson.severity, "Severe");
   assert.equal(noTaskJson.boundaryApplied, true);
   assert.ok(countSentences(noTaskJson.responseText) <= 2);
+  assert.match(noTaskJson.responseText, /\bI\b/);
+  assert.match(noTaskJson.responseText, /(spoken to this way|this tone)/i);
   assert.doesNotMatch(noTaskJson.responseText, /\babuse|insult|harass\b/i);
   assert.doesNotMatch(noTaskJson.responseText, /\[HELP RESPONSE PLACEHOLDER\]/);
+});
+
+test("Neutral conversation regression remains help-only with no boundary", async () => {
+  const first = await postJson(
+    "/respond",
+    JSON.stringify({
+      message: "How do I center a div?",
+      sequenceId: "neutral-regression-seq",
+    }),
+  );
+  assert.equal(first.status, 200);
+  const firstJson = (await first.json()) as RespondPayload;
+  assert.equal(firstJson.severity, "Neutral");
+  assert.equal(firstJson.boundaryApplied, false);
+  assert.equal(firstJson.responseText, HELP_PLACEHOLDER);
+
+  const second = await postJson(
+    "/respond",
+    JSON.stringify({
+      message: "What is flexbox?",
+      sequenceId: "neutral-regression-seq",
+    }),
+  );
+  assert.equal(second.status, 200);
+  const secondJson = (await second.json()) as RespondPayload;
+  assert.equal(secondJson.severity, "Neutral");
+  assert.equal(secondJson.boundaryApplied, false);
+  assert.equal(secondJson.responseText, HELP_PLACEHOLDER);
 });
 
 test("Eviction allows boundary to re-apply", async () => {

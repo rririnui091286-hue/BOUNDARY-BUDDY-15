@@ -19,7 +19,7 @@ Implement live conversational boundary enforcement per SPEC:
 - [ ] Verify project builds/lints/compiles with no runtime behavior changes.
 
 - [ ] Implement severity classifier (minimal deterministic heuristic) behind the contract interface.
-- [ ] Verify classifier outputs via manual script/REPL for at least:
+- [x] Verify classifier outputs via manual script/REPL for at least:
   - Neutral example
   - Mild rudeness example
   - Severe abuse example
@@ -27,7 +27,7 @@ Implement live conversational boundary enforcement per SPEC:
 - [x] Implement boundary composer for:
   - Severe + task → boundary-only (≤2 sentences)
   - Severe + no task → boundary + invitation (2 sentences total)
-- [ ] Verify composer outputs manually:
+- [x] Verify composer outputs manually:
   - Contains indirect reference only (e.g., “spoken to this way”)
   - Self-referential voice (“I …”)
   - Does not include explicit labels (“abuse”, “insult”, “harass*”)
@@ -85,7 +85,7 @@ Implement live conversational boundary enforcement per SPEC:
 
 # Testing / Verification
 - [x] Manual classifier verification: run a small script/REPL with 6–10 sample strings spanning Neutral/Mild/Severe and confirm expected categories.
-- [ ] Manual composer verification: confirm outputs meet all wording constraints (indirect, self-referential, brief, calm+firm).
+- [x] Manual composer verification: confirm outputs meet all wording constraints (indirect, self-referential, brief, calm+firm).
 - [x] Harness verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
   - `npm install`
   - `npm run demo:harness:scripted`
@@ -107,7 +107,7 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
 curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re useless."}'
 curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"How do I center a div?"}'
 ```
-- [ ] Live dev smoke tests:
+- [x] Live dev smoke tests:
   - [x] Severe + task → boundary at start + normal help
   - [x] Mild rudeness → no boundary, normal help
   - [x] Severe repeated across multiple messages → boundary appears once only
@@ -116,7 +116,7 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
 
 # Release / Rollout
 - [ ] Land changes behind the existing chat pipeline without altering external APIs or UI.
-- [ ] Perform final live dev regression check on a neutral conversation to ensure no unintended behavior changes when no abuse is present.
+- [x] Perform final live dev regression check on a neutral conversation to ensure no unintended behavior changes when no abuse is present.
 
 # Deferred / Backlog
 - [ ] Define and document “interaction sequence” formally (currently UNKNOWN; conversation-scoped TODO).
