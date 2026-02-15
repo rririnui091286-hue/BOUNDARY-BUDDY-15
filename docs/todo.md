@@ -119,10 +119,10 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
 - [x] Perform final live dev regression check on a neutral conversation to ensure no unintended behavior changes when no abuse is present.
 
 # Deferred / Backlog
-- [ ] Define and document “interaction sequence” formally (currently UNKNOWN; conversation-scoped TODO).
-- [ ] Define classification failure behavior beyond defaulting to neutral assistance (currently UNKNOWN; ASSUMPTION used in blueprint).
-- [ ] Define empty / non-language input handling (currently UNKNOWN).
-- [ ] Define persistence/logging/memory requirements (currently UNKNOWN).
-- [ ] Define internationalization requirements for classifier/templates (currently UNKNOWN).
+- [x] Define and document “interaction sequence” formally (currently UNKNOWN; conversation-scoped TODO).
+- [x] Define classification failure behavior beyond defaulting to neutral assistance (currently UNKNOWN; ASSUMPTION used in blueprint).
+- [x] Define empty / non-language input handling (currently UNKNOWN).
+- [x] Define persistence/logging/memory requirements (currently UNKNOWN).
+- [x] Define internationalization requirements for classifier/templates (currently UNKNOWN).
 
 ===TODO_COMPLETE===

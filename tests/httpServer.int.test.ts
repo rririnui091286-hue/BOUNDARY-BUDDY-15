@@ -141,6 +141,45 @@ test("HelpProvider failure falls back to default placeholder", async () => {
   }
 });
 
+test("Classifier failure falls back to neutral help-only behavior", async () => {
+  const fallbackServer = createHttpServer({
+    maxSequences: 3,
+    classifyMessage: () => {
+      throw new Error("classifier_failure");
+    },
+  });
+
+  try {
+    await new Promise<void>((resolve) => {
+      fallbackServer.listen(0, () => resolve());
+    });
+
+    const address = fallbackServer.address() as AddressInfo;
+    const fallbackBaseUrl = `http://127.0.0.1:${address.port}`;
+    const response = await fetch(`${fallbackBaseUrl}/respond`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "You're a fucking idiot. How do I center a div?" }),
+    });
+
+    assert.equal(response.status, 200);
+    const json = (await response.json()) as RespondPayload;
+    assert.equal(json.severity, "Neutral");
+    assert.equal(json.boundaryApplied, false);
+    assert.equal(json.responseText, DEFAULT_HELP_PLACEHOLDER);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      fallbackServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
+
 test("POST /respond severe+task first request applies boundary and includes help", async () => {
   const response = await postJson(
     "/respond",
@@ -440,6 +479,26 @@ test("POST /respond missing or wrong content-type returns 415", async () => {
   assert.equal(wrongHeaderResponse.status, 415);
   const errorPayload = (await wrongHeaderResponse.json()) as { error?: unknown };
   assert.equal(errorPayload.error, "unsupported_media_type");
+});
+
+test("POST /respond empty and non-language inputs are deterministic", async () => {
+  const emptyResponse = await postJson(
+    "/respond",
+    JSON.stringify({ message: "   " }),
+  );
+  assert.equal(emptyResponse.status, 400);
+  const emptyJson = (await emptyResponse.json()) as { error?: unknown };
+  assert.equal(emptyJson.error, "message_required");
+
+  const nonLanguageResponse = await postJson(
+    "/respond",
+    JSON.stringify({ message: "!!! 🤬 !!!" }),
+  );
+  assert.equal(nonLanguageResponse.status, 200);
+  const nonLanguageJson = (await nonLanguageResponse.json()) as RespondPayload;
+  assert.equal(nonLanguageJson.severity, "Neutral");
+  assert.equal(nonLanguageJson.boundaryApplied, false);
+  assert.equal(nonLanguageJson.responseText, HELP_PLACEHOLDER);
 });
 
 test("POST /respond oversized payload returns 413", async () => {

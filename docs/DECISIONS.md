@@ -165,6 +165,40 @@ Its job is to prevent re-litigating choices, reduce ambiguity for agents, and ma
 
 ---
 
+## HTTP Seam Clarifications (MVP, scoped)
+
+These decisions apply to the local HTTP seam implemented in `src/httpServer.ts`.
+They do not define production chat-pipeline integration, which remains UNKNOWN.
+
+**DEC-022 — Interaction sequence (HTTP seam)**
+- **Decision:** Interaction sequence is keyed by `sequenceId` when it is a valid normalized ID (`trimmed`, length `1..64`, regex `^[A-Za-z0-9_-]+$`).
+- **Decision:** Missing/invalid `sequenceId` is treated as request-scoped (new sequence each request).
+- **Decision:** Suppression state is in-memory only with capped FIFO eviction via `maxSequences`.
+- **Status:** DECIDED (HTTP seam scope)
+
+**DEC-023 — Classification failure behavior (HTTP seam)**
+- **Decision:** If classification throws, server falls back to `Neutral` severity and returns normal help text.
+- **Rationale:** Preserve deterministic availability and avoid 5xx for valid payloads.
+- **Status:** DECIDED (HTTP seam scope)
+
+**DEC-024 — Empty / non-language input handling (HTTP seam)**
+- **Decision:** Empty/whitespace-only `message` returns `400 { "error": "message_required" }`.
+- **Decision:** Non-language symbol-only input is treated as `Neutral` with help-only response.
+- **Status:** DECIDED (HTTP seam scope)
+
+**DEC-025 — Persistence/logging/memory requirements (HTTP seam)**
+- **Decision:** No persistence and no abuse-history storage.
+- **Decision:** No new logging framework; behavior remains minimal.
+- **Decision:** Memory for suppression is bounded by `maxSequences`.
+- **Status:** DECIDED (HTTP seam scope)
+
+**DEC-026 — Internationalization requirements (HTTP seam)**
+- **Decision:** Classifier and boundary templates are English-first for MVP.
+- **Decision:** Inputs not matched by the English heuristic safely default to `Neutral` behavior.
+- **Status:** DECIDED (HTTP seam scope)
+
+---
+
 ## Deferred Items
 
 **DEF-001 — Internationalization**

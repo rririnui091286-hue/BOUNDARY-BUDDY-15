@@ -4,11 +4,15 @@ import {
   classify,
   composeBoundary,
   enforceBoundaryCompliance,
+  type ClassificationResult,
   Severity,
 } from "./lib/boundaries";
+import {
+  DefaultHelpProvider,
+  type HelpProvider,
+  DEFAULT_HELP_PLACEHOLDER,
+} from "./help/helpProvider";
 
-const HELP_PLACEHOLDER =
-  "[HELP RESPONSE PLACEHOLDER] I understand your request and will assist accordingly.";
 const MAX_BODY_BYTES = 32 * 1024;
 const DEFAULT_MAX_SEQUENCES = 1000;
 const SERVER_ORIGIN = "http://localhost:8787";
@@ -18,6 +22,8 @@ const SERVER_ORIGIN = "http://localhost:8787";
 class PayloadTooLargeError extends Error {}
 type HttpServerOptions = {
   maxSequences?: number;
+  helpProvider?: HelpProvider;
+  classifyMessage?: (input: string) => ClassificationResult;
 };
 const SEQUENCE_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -82,6 +88,10 @@ function detectHasTask(input: string): boolean {
   );
 }
 
+function isNonLanguageInput(input: string): boolean {
+  return !/[A-Za-z0-9]/.test(input);
+}
+
 function toResponseSeverity(severity: Severity): "Neutral" | "Mild" | "Severe" {
   switch (severity) {
     case Severity.Severe:
@@ -123,6 +133,8 @@ async function readRequestBody(
 
 export function createHttpServer(options?: HttpServerOptions) {
   const maxSequences = normalizeMaxSequences(options?.maxSequences);
+  const helpProvider = options?.helpProvider ?? new DefaultHelpProvider();
+  const classifyMessage = options?.classifyMessage ?? classify;
   const boundaryEnforcedBySequence = new Map<string, boolean>();
   return createServer(async (req, res) => {
     const method = req.method ?? "";
@@ -162,11 +174,29 @@ export function createHttpServer(options?: HttpServerOptions) {
       }
 
       const sequenceId = normalizeSequenceId(parsed.sequenceId);
+      let generatedHelp = DEFAULT_HELP_PLACEHOLDER;
+      try {
+        const helpMaybe = helpProvider.generateHelp(message);
+        const resolvedHelp =
+          typeof helpMaybe === "string" ? helpMaybe : await helpMaybe;
+        if (typeof resolvedHelp === "string") {
+          generatedHelp = resolvedHelp;
+        }
+      } catch {
+        generatedHelp = DEFAULT_HELP_PLACEHOLDER;
+      }
 
-      const severity = classify(message).severity;
+      let severity = Severity.Neutral;
+      if (!isNonLanguageInput(message)) {
+        try {
+          severity = classifyMessage(message).severity;
+        } catch {
+          severity = Severity.Neutral;
+        }
+      }
       const hasTask = detectHasTask(message);
       let boundaryApplied = false;
-      let responseText = HELP_PLACEHOLDER;
+      let responseText = generatedHelp;
 
       if (severity === Severity.Severe) {
         let shouldApplyBoundary = true;
@@ -188,9 +218,9 @@ export function createHttpServer(options?: HttpServerOptions) {
           const boundary = enforceBoundaryCompliance(
             composeBoundary({ severity, hasTask }),
           );
-          responseText = hasTask ? `${boundary}\n\n${HELP_PLACEHOLDER}` : boundary;
+          responseText = hasTask ? `${boundary}\n\n${generatedHelp}` : boundary;
         } else {
-          responseText = HELP_PLACEHOLDER;
+          responseText = generatedHelp;
         }
       }
 
@@ -302,9 +332,13 @@ async function runSmokeChecks(): Promise<number> {
       boundaryApplied?: unknown;
       responseText?: unknown;
     };
+    const severeOneResponse =
+      typeof severeOneJson.responseText === "string" ? severeOneJson.responseText : "";
     checks.push(
       assert(
-        severeOne.statusCode === 200 && severeOneJson.boundaryApplied === true,
+        severeOne.statusCode === 200 &&
+          severeOneJson.boundaryApplied === true &&
+          severeOneResponse.includes(DEFAULT_HELP_PLACEHOLDER),
         "First severe+task request applies boundary",
       ),
     );
@@ -346,7 +380,7 @@ async function runSmokeChecks(): Promise<number> {
         severeNoTask.statusCode === 200 &&
           severeNoTaskJson.boundaryApplied === true &&
           severeNoTaskResponse.includes("won't") &&
-          !severeNoTaskResponse.includes(HELP_PLACEHOLDER),
+          !severeNoTaskResponse.includes(DEFAULT_HELP_PLACEHOLDER),
         "Severe no-task request without sequenceId applies boundary-only response",
       ),
     );
