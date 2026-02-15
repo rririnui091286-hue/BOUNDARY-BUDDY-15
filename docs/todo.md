@@ -15,10 +15,10 @@ Implement live conversational boundary enforcement per SPEC:
 # Milestones
 
 ## Milestone 1
-- [ ] Create boundary module contract surfaces (types, templates, index exports) without wiring into runtime.
-- [ ] Verify project builds/lints/compiles with no runtime behavior changes.
+- [x] Create boundary module contract surfaces (types, templates, index exports) without wiring into runtime.
+- [x] Verify project builds/lints/compiles with no runtime behavior changes.
 
-- [ ] Implement severity classifier (minimal deterministic heuristic) behind the contract interface.
+- [x] Implement severity classifier (minimal deterministic heuristic) behind the contract interface.
 - [x] Verify classifier outputs via manual script/REPL for at least:
   - Neutral example
   - Mild rudeness example
