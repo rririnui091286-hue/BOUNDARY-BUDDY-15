@@ -5,7 +5,7 @@ import { createHttpServer } from "../src/httpServer";
 import { DEFAULT_HELP_PLACEHOLDER } from "../src/help/helpProvider";
 
 const HELP_PLACEHOLDER =
-  "[HELP RESPONSE PLACEHOLDER] I understand your request and will assist accordingly.";
+  DEFAULT_HELP_PLACEHOLDER;
 
 type RespondPayload = {
   severity: "Neutral" | "Mild" | "Severe";

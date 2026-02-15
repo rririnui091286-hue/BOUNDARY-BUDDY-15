@@ -11,7 +11,7 @@ let boundaryEnforcedInSequence = false;
 
 function simulatedHelpResponse(input: string): string {
   void input;
-  return "[HELP RESPONSE PLACEHOLDER] I understand your request and will assist accordingly.";
+  return "I can help with that. Tell me what you need.";
 }
 
 function detectHasTask(input: string): boolean {

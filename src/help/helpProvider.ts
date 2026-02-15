@@ -5,7 +5,7 @@ export interface HelpProvider {
 }
 
 export const DEFAULT_HELP_PLACEHOLDER =
-  "[HELP RESPONSE PLACEHOLDER] I understand your request and will assist accordingly.";
+  "I can help with that. Tell me what you need.";
 
 export class DefaultHelpProvider implements HelpProvider {
   generateHelp(_message: string): string {
