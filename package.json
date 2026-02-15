@@ -1,0 +1,12 @@
+{
+  "name": "boundary-buddy",
+  "private": true,
+  "devDependencies": {
+    "tsx": "^4.20.3"
+  },
+  "scripts": {
+    "demo:harness": "./node_modules/.bin/tsx src/demoHarness.ts",
+    "demo:harness:scripted": "./node_modules/.bin/tsx src/demoHarness.ts --scripted",
+    "server:http": "./node_modules/.bin/tsx src/httpServer.ts"
+  }
+}
