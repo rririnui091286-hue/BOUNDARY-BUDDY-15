@@ -79,6 +79,8 @@ Implement live conversational boundary enforcement per SPEC:
   - each request is treated as a new sequence (boundary can apply per request)
 - [x] Add local run script:
   - `npm run server:http`
+- [x] Introduce HelpProvider injection seam for HTTP response help generation, including async adapter support with default placeholder fallback behavior preserved.
+- [x] Add integration coverage for HelpProvider failure fallback to default placeholder.
 - [x] Verified locally using the curl commands below (Ops confirmed).
 
 # Testing / Verification
@@ -106,11 +108,11 @@ curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/js
 curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"How do I center a div?"}'
 ```
 - [ ] Live dev smoke tests:
-  - [ ] Severe + task → boundary at start + normal help
-  - [ ] Mild rudeness → no boundary, normal help
-  - [ ] Severe repeated across multiple messages → boundary appears once only
-  - [ ] Severe no-task → boundary + invitation only
-  - [ ] Severe no-task followed by a respectful task request → normal help (no new boundary per sequence rule)
+  - [x] Severe + task → boundary at start + normal help
+  - [x] Mild rudeness → no boundary, normal help
+  - [x] Severe repeated across multiple messages → boundary appears once only
+  - [x] Severe no-task → boundary + invitation only
+  - [x] Severe no-task followed by a respectful task request → normal help (no new boundary per sequence rule)
 
 # Release / Rollout
 - [ ] Land changes behind the existing chat pipeline without altering external APIs or UI.

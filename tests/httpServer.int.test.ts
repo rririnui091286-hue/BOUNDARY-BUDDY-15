@@ -2,6 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createHttpServer } from "../src/httpServer";
+import { DEFAULT_HELP_PLACEHOLDER } from "../src/help/helpProvider";
 
 const HELP_PLACEHOLDER =
   "[HELP RESPONSE PLACEHOLDER] I understand your request and will assist accordingly.";
@@ -59,6 +60,82 @@ test("GET /health returns 200 and ok:true", async () => {
   assert.equal(json.ok, true);
 });
 
+test("Async help provider is supported", async () => {
+  const asyncServer = createHttpServer({
+    maxSequences: 3,
+    helpProvider: { generateHelp: async () => "ASYNC_HELP" },
+  });
+
+  try {
+    await new Promise<void>((resolve) => {
+      asyncServer.listen(0, () => resolve());
+    });
+
+    const address = asyncServer.address() as AddressInfo;
+    const asyncBaseUrl = `http://127.0.0.1:${address.port}`;
+    const response = await fetch(`${asyncBaseUrl}/respond`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "How do I center a div?" }),
+    });
+
+    assert.equal(response.status, 200);
+    const json = (await response.json()) as RespondPayload;
+    assert.equal(json.boundaryApplied, false);
+    assert.equal(json.responseText, "ASYNC_HELP");
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      asyncServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
+
+test("HelpProvider failure falls back to default placeholder", async () => {
+  const failingServer = createHttpServer({
+    maxSequences: 3,
+    helpProvider: {
+      generateHelp: async () => {
+        throw new Error("boom");
+      },
+    },
+  });
+
+  try {
+    await new Promise<void>((resolve) => {
+      failingServer.listen(0, () => resolve());
+    });
+
+    const address = failingServer.address() as AddressInfo;
+    const failingBaseUrl = `http://127.0.0.1:${address.port}`;
+    const response = await fetch(`${failingBaseUrl}/respond`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "How do I center a div?" }),
+    });
+
+    assert.equal(response.status, 200);
+    const json = (await response.json()) as RespondPayload;
+    assert.equal(json.boundaryApplied, false);
+    assert.equal(json.responseText, DEFAULT_HELP_PLACEHOLDER);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      failingServer.close((error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+});
+
 test("POST /respond severe+task first request applies boundary and includes help", async () => {
   const response = await postJson(
     "/respond",
@@ -72,9 +149,23 @@ test("POST /respond severe+task first request applies boundary and includes help
 
   assert.equal(json.severity, "Severe");
   assert.equal(json.boundaryApplied, true);
-  assert.match(json.responseText, /won't/i);
-  assert.match(json.responseText, /\[HELP RESPONSE PLACEHOLDER\]/);
-  assert.match(json.responseText, /\n\n/);
+  const parts = json.responseText.split("\n\n");
+  assert.equal(parts.length, 2);
+  assert.match(parts[0], /won't/i);
+  assert.equal(parts[1], HELP_PLACEHOLDER);
+});
+
+test("POST /respond mild rudeness returns no boundary and normal help", async () => {
+  const response = await postJson(
+    "/respond",
+    JSON.stringify({ message: "This isn't working. How do I center a div?" }),
+  );
+  assert.equal(response.status, 200);
+  const json = (await response.json()) as RespondPayload;
+
+  assert.equal(json.severity, "Mild");
+  assert.equal(json.boundaryApplied, false);
+  assert.equal(json.responseText, HELP_PLACEHOLDER);
 });
 
 test("POST /respond severe+task second request in same sequence is help-only", async () => {
@@ -200,6 +291,36 @@ test("POST /respond severe no-task applies boundary-only response", async () => 
   assert.doesNotMatch(json.responseText, /\[HELP RESPONSE PLACEHOLDER\]/);
   assert.match(json.responseText, /won't/i);
 });
+
+test(
+  "POST /respond severe no-task followed by respectful task request returns normal help in same sequence",
+  async () => {
+    const first = await postJson(
+      "/respond",
+      JSON.stringify({
+        message: "You're useless.",
+        sequenceId: "seq-follow-up",
+      }),
+    );
+    assert.equal(first.status, 200);
+    const firstJson = (await first.json()) as RespondPayload;
+    assert.equal(firstJson.severity, "Severe");
+    assert.equal(firstJson.boundaryApplied, true);
+
+    const second = await postJson(
+      "/respond",
+      JSON.stringify({
+        message: "How do I center a div?",
+        sequenceId: "seq-follow-up",
+      }),
+    );
+    assert.equal(second.status, 200);
+    const secondJson = (await second.json()) as RespondPayload;
+    assert.equal(secondJson.severity, "Neutral");
+    assert.equal(secondJson.boundaryApplied, false);
+    assert.equal(secondJson.responseText, HELP_PLACEHOLDER);
+  },
+);
 
 test("POST /respond invalid JSON returns 400 and server remains healthy", async () => {
   const invalidResponse = await postJson("/respond", "{");
