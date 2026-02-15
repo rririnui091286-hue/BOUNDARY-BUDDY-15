@@ -92,16 +92,16 @@ Implement live conversational boundary enforcement per SPEC:
   - Scripted expectation: Run 1 severe+task => boundary + help; Run 2 repeated severe+task => help only; Run 3 pure insult after prior boundary => help only (suppressed).
   - Fresh-process expectation: `"You're useless."` => boundary + invitation only; severe+task input => boundary + help.
 - [ ] HTTP wrapper verification commands (local-run safe, no `npx` registry lookup at run-time; requires `npm install` once):
-  - Start server:
+  - Do not split the JSON string across lines; that creates invalid JSON.
+  - Start server in terminal 1:
     - `npm run server:http`
-  - Severe + task with `sequenceId` (first request):
-    - `curl -s -X POST http://localhost:8787/respond -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'`
-  - Severe + task with same `sequenceId` (second request, suppression expected):
-    - `curl -s -X POST http://localhost:8787/respond -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'`
-  - Severe no-task without `sequenceId` (fresh request assumption):
-    - `curl -s -X POST http://localhost:8787/respond -H "content-type: application/json" -d '{"message":"You'\''re useless."}'`
-  - Mild/neutral request:
-    - `curl -s -X POST http://localhost:8787/respond -H "content-type: application/json" -d '{"message":"How do I center a div?"}'`
+  - Run in terminal 2:
+```bash
+curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'
+curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re a fucking idiot. How do I center a div?","sequenceId":"abc"}'
+curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"You'\''re useless."}'
+curl -s -X POST "http://localhost:8787/respond" -H "content-type: application/json" -d '{"message":"How do I center a div?"}'
+```
 - [ ] Live dev smoke tests:
   - [ ] Severe + task → boundary at start + normal help
   - [ ] Mild rudeness → no boundary, normal help
